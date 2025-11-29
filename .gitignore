@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+eggs/
+*.egg-info/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Logs and checkpoints
+logs/
+checkpoints/
+models/
+wandb/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Data caches
+data/experience_buffer/
+data/ready_to_train/
+
+# Config with secrets
+config/aflow_llm.yaml
+*.backup*
+*_broken.py
+
+# OS
+.DS_Store
+Thumbs.db

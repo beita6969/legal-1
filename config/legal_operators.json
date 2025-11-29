@@ -1,0 +1,38 @@
+{
+  "DirectAnswer": {
+    "name": "DirectAnswer",
+    "description": "直接生成法律答案，适用于简单直接的法律问题",
+    "usage": "await self.direct_answer(question=问题, context=上下文, jurisdiction='CN')",
+    "output": "返回法律分析和结论"
+  },
+  "CaseLearning": {
+    "name": "CaseLearning", 
+    "description": "从案例库检索相关历史案例进行学习，提取判例要点和裁判规则",
+    "usage": "await self.case_learning(question=问题, jurisdiction='CN', top_k=3)",
+    "output": "返回学习记录、检索案例、关键启示"
+  },
+  "StatuteLearning": {
+    "name": "StatuteLearning",
+    "description": "检索相关法律条文和司法解释进行学习，提取适用规则",
+    "usage": "await self.statute_learning(question=问题, jurisdiction='CN', top_k=5)",
+    "output": "返回法条学习记录、检索法条、适用规则"
+  },
+  "Debate": {
+    "name": "Debate",
+    "description": "多角色辩论（原告、被告、法官视角），通过对抗性讨论得出结论",
+    "usage": "await self.debate(question=问题, context=上下文, jurisdiction='CN', rounds=2)",
+    "output": "返回辩论记录和最终裁决"
+  },
+  "LegalEnsemble": {
+    "name": "LegalEnsemble",
+    "description": "并行生成多个法律答案，通过评分选择最优答案",
+    "usage": "await self.legal_ensemble(question=问题, context=上下文, num_candidates=3)",
+    "output": "返回最优答案、所有候选答案、评分"
+  },
+  "LegalRevise": {
+    "name": "LegalRevise",
+    "description": "检查并修订法律答案，确保法条引用格式正确、术语规范、逻辑完整",
+    "usage": "await self.legal_revise(answer=答案, question=问题, jurisdiction='CN')",
+    "output": "返回修订后答案、修订日志、发现的问题"
+  }
+}

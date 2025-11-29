@@ -1,0 +1,154 @@
+# AFlow + ROLL 集成训练配置
+# 🔥 K=4, B=6, T=0.1 P0修复配置
+# 修改时间: 2024-11-25
+# 配置理念: K=4提升稳定性，T=0.1最优温度(实验证明)，总batch=48不变
+
+# 实验配置
+exp_name: "aflow_grpo_k4_b6_temp01_p0fix"  # K=4 + T=0.1 + P0修复
+output_dir: "checkpoints"
+log_dir: "logs"
+max_steps: 500
+save_every: 50
+eval_every: 999999
+val_samples: 87
+log_every: 5
+
+# =====================================
+# GRPO算法配置（基于智能体分析优化）
+# =====================================
+adv_estimator: "grpo"
+num_return_sequences_in_group: 4   # K=4（稳定性验证）
+ppo_epochs: 1
+async_generation_ratio: 0
+use_kl_loss: true
+kl_loss_coef: 0.005                # 🔥 P1修复: 从0.011降到0.005，减少KL惩罚允许更多探索
+clip_range: 0.20
+gamma: 1.0
+lambda_gae: 0.95
+
+# =====================================
+# Batch配置
+# =====================================
+rollout_batch_size: 6              # 🔥 P0修复: B=6（从8降低，保持总batch=48）
+prompt_max_length: 3072
+response_max_length: 5120
+
+# 模型配置
+base_model: "/home/yijia/.claude/legal/legal/models/Qwen2___5-7B-Instruct"  # 本地独立副本
+model_dtype: "bfloat16"
+
+# =====================================
+# LoRA配置
+# =====================================
+use_lora: true
+lora_rank: 64
+lora_alpha: 64
+lora_target_modules: "q_proj,k_proj,v_proj,o_proj"
+lora_dropout: 0.05
+
+# =====================================
+# 训练参数（基于智能体分析优化）
+# =====================================
+learning_rate: 2.0e-5              # 🔥 P1修复: 提高4倍增强学习信号(原5e-6太低导致KL=1e-8)
+weight_decay: 0.01
+max_grad_norm: 1.0                 # 🔥 P1修复: 从0.5提升到1.0，允许更大梯度
+gradient_accumulation_steps: 2     # 有效batch=48样本
+warmup_steps: 100                  # 🔥 P1修复: 从50增加到100（20%训练步数）
+bf16: true
+gradient_checkpointing: false
+
+# GPU配置
+device_mapping: [0]
+physical_gpus: [4]
+protected_pids: [4176977]              # 保护GPU 4上现有进程
+num_gpus: 1
+world_size: 1
+
+# 数据集配置
+data_dir: "/home/yijia/.claude/legal/legal/data"  # 数据根目录
+train_dataset: "ready_to_train/train_llm_cleaned.jsonl"
+val_dataset: "ready_to_train/test.jsonl"
+test_dataset: "ready_to_train/test.jsonl"
+
+# 混合采样比例 (2:2:2 均匀分布)
+domain_ratios:
+  math: 0.333
+  code: 0.333
+  qa: 0.334
+
+# AFlow配置
+aflow_config_path: "config/aflow_llm.yaml"
+aflow_executor_model: "gpt-oss-120b"
+aflow_operators: ["Custom", "AnswerGenerate", "Programmer", "ScEnsemble", "Test", "Review", "Revise"]
+aflow_operator_descriptions_path: "/home/yijia/.claude/11/AFlow/workspace/MATH/workflows/template/operator.json"
+execution_timeout: 600
+
+# =====================================
+# 奖励配置（保持原值）
+# =====================================
+reward_weights:
+  correctness: 0.65
+  efficiency: 0.15
+  simplicity: 0.10
+  format: 0.05
+  repetition: 0.05
+
+# 提示词优化系统
+experience_buffer:
+  enabled: true
+  buffer_size: 100
+  reward_threshold: 8.0
+  persistence_dir: "data/experience_buffer"
+
+prompt_optimizer:
+  enabled: true
+  few_shot_k: 3
+  similarity_threshold: 0.7
+
+operator_prompt_enhancer:
+  enabled: true
+  top_k_examples: 2
+
+# 监控配置
+wandb:
+  enabled: true
+  project: "agent-prompt"
+  entity: "yao110002-sdfsdfsdfsdf-com"
+  api_key: "b42ca0000cf06f97b05eba34f58823ad5f3122a4"
+  run_name: null
+
+# =====================================
+# Temperature调度（启用动态探索）
+# =====================================
+temperature_schedule:
+  enabled: true                    # 🔥 P1修复: 启用温度调度
+  initial: 0.5                     # 🔥 早期高温增加探索
+  final: 0.15                      # 🔥 后期低温利用最优策略
+  warmup_steps: 150                # 🔥 30%步数内完成衰减
+
+# =====================================
+# 生成配置
+# =====================================
+generation_config:
+  temperature: 0.5                 # 🔥 初始温度（会被调度覆盖）
+  top_p: 0.95
+  top_k: 50
+  max_new_tokens: 4096
+  do_sample: true
+
+# 调试选项
+debug: false
+verbose: true
+
+# =====================================
+# WA-GRPO配置（Workflow-Aware优势计算）
+# =====================================
+wa_grpo:
+  alpha: 0.12                        # tie-breaker混合系数
+  diversity_weight: 0.35             # 多样性权重
+  revise_gain_weight: 0.25           # 改进幅度权重
+  exec_success_weight: 0.20          # 执行成功度权重
+  efficiency_weight: 0.10            # 效率权重
+  op_variety_weight: 0.10            # Operator多样性权重
+  min_advantage_std: 0.10            # 最小优势标准差
+  batch_calibration: true            # 批内校准

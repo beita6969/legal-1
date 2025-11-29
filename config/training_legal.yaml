@@ -1,0 +1,181 @@
+# 法律领域 GRPO 训练配置
+# Legal Domain GRPO Training Configuration
+# 修改时间: 2024-11-26
+
+# 实验配置
+exp_name: "legal_grpo_qwen3_8b"
+output_dir: "checkpoints"
+log_dir: "logs"
+max_steps: 500
+save_every: 50
+eval_every: 999999
+val_samples: 50
+log_every: 5
+
+# =====================================
+# GRPO算法配置
+# =====================================
+adv_estimator: "grpo"
+num_return_sequences_in_group: 4   # K=4
+ppo_epochs: 1
+async_generation_ratio: 0
+use_kl_loss: true
+kl_loss_coef: 0.005
+clip_range: 0.20
+gamma: 1.0
+lambda_gae: 0.95
+
+# =====================================
+# Batch配置
+# =====================================
+rollout_batch_size: 4              # 法律任务较复杂，batch稍小
+prompt_max_length: 4096            # 法律文本较长
+response_max_length: 6144
+
+# 模型配置
+base_model: "/home/yijia/verl-agent/models/modelscope_qwen3/Qwen/Qwen3-8B"
+model_dtype: "bfloat16"
+
+# =====================================
+# LoRA配置
+# =====================================
+use_lora: true
+lora_rank: 64
+lora_alpha: 64
+lora_target_modules: "q_proj,k_proj,v_proj,o_proj"
+lora_dropout: 0.05
+
+# =====================================
+# 训练参数
+# =====================================
+learning_rate: 2.0e-5
+weight_decay: 0.01
+max_grad_norm: 1.0
+gradient_accumulation_steps: 2
+warmup_steps: 100
+bf16: true
+gradient_checkpointing: false
+
+# GPU配置
+device_mapping: [0]
+physical_gpus: [3]
+protected_pids: []          # 无需保护
+num_gpus: 1
+world_size: 1
+
+# =====================================
+# 法律数据集配置 (关键!)
+# =====================================
+data_dir: "/home/yijia/.claude/legal/legal/data"
+
+# 🔴 法律模式: 使用 legal_cn 而不是 math/code/qa
+domain_ratios:
+  legal_cn: 1.0                    # 100% 中国法律数据
+
+# AFlow配置
+aflow_config_path: "config/aflow_llm.yaml"
+aflow_executor_model: "gpt-4o-mini"   # 使用OpenAI GPT-4o-mini
+
+# 🔴 法律专用 Operators (6个)
+aflow_operators:
+  - "DirectAnswer"                  # 直接生成答案
+  - "CaseLearning"                  # 学习历史案例
+  - "StatuteLearning"               # 学习法律法条
+  - "Debate"                        # 多模型辩论投票
+  - "LegalEnsemble"                 # 并行生成选优
+  - "LegalRevise"                   # 法律答案修订
+
+aflow_operator_descriptions_path: "config/legal_operators.json"
+execution_timeout: 600
+
+# =====================================
+# 法律奖励配置
+# =====================================
+reward_weights:
+  legal_basis: 0.35                 # 法律依据准确性
+  reasoning: 0.25                   # 推理逻辑质量
+  conclusion: 0.20                  # 结论正确性
+  completeness: 0.20                # 答案完整性
+
+# ⭐ 新增: 三种评估指标 (已实现)
+# 1. F1 Score (Macro/Micro) - CAIL2018官方指标
+#    - 罪名F1: 多标签分类准确率
+#    - 法条F1: 法律引用准确率
+#    - 量刑准确性: 刑期预测误差
+#
+# 2. Element-wise F1 - 分项评估
+#    - Charge F1: 罪名识别准确率
+#    - Article F1: 法条引用准确率
+#    - Sentencing Accuracy: 量刑合理性
+#
+# 3. LLM-as-Judge - GPT-4o-mini多维度评分 (可选)
+#    - charge_accuracy: 罪名判断准确性
+#    - legal_completeness: 法律依据完整性
+#    - reasoning_clarity: 推理逻辑清晰度
+#    - sentencing_rationality: 量刑建议合理性
+#    - professional_standards: 文本专业规范性
+#
+# 评估方法改进:
+# - 罪名归一化: "盗窃" ↔ "盗窃罪" 自动匹配
+# - 法条模糊匹配: 支持多种引用格式
+# - F1分数集成: 替代简单子串匹配
+
+# 提示词优化系统
+experience_buffer:
+  enabled: true
+  buffer_size: 100
+  reward_threshold: 8.0
+  persistence_dir: "data/experience_buffer"
+
+prompt_optimizer:
+  enabled: true
+  few_shot_k: 3
+  similarity_threshold: 0.7
+
+operator_prompt_enhancer:
+  enabled: true
+  top_k_examples: 2
+
+# 监控配置
+wandb:
+  enabled: true
+  project: "legal-grpo"
+  entity: "yao110002-sdfsdfsdfsdf-com"
+  api_key: "${WANDB_API_KEY}"
+  run_name: null
+
+# =====================================
+# Temperature调度
+# =====================================
+temperature_schedule:
+  enabled: true
+  initial: 0.5
+  final: 0.15
+  warmup_steps: 150
+
+# =====================================
+# 生成配置
+# =====================================
+generation_config:
+  temperature: 0.5
+  top_p: 0.95
+  top_k: 50
+  max_new_tokens: 4096
+  do_sample: true
+
+# 调试选项
+debug: false
+verbose: true
+
+# =====================================
+# WA-GRPO配置
+# =====================================
+wa_grpo:
+  alpha: 0.12
+  diversity_weight: 0.35
+  revise_gain_weight: 0.25
+  exec_success_weight: 0.20
+  efficiency_weight: 0.10
+  op_variety_weight: 0.10
+  min_advantage_std: 0.10
+  batch_calibration: true
